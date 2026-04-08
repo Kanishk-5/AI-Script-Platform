@@ -1,0 +1,99 @@
+What Colossyan Does (Their 4-Step Pipeline)
+Step	What Happens	How It Works
+1. Upload Script	Human writes & uploads text	Manual input only
+2. Auto Render	Platform converts text → video scenes	Template-based rendering
+3. AI Voiceover	TTS engine reads the script	Pre-trained voice synthesis
+4. AI Presenter	Digital avatar lip-syncs to audio	Pre-built avatar, fixed expressions
+Build a full-stack AI corporate training platform called TrainIQ.
+Use Python + Flask backend and a single index.html frontend.
+
+SETUP:
+- Read Anthropic API key from: os.environ.get("ANTHROPIC_API_KEY")
+- Install: flask, flask-cors, anthropic
+- Run on host='0.0.0.0', port=5000
+- CORS(app) enabled
+- Single page app — all features visible on one page
+
+=== FEATURE 1: LIVE SCRIPT GENERATOR (Streaming) ===
+- Input: text box (training topic) + dropdown (Role: HR / Sales / Engineering / All Staff)
+- Button: "Generate Script"
+- Flask route: POST /api/generate-script
+- Use Claude streaming (stream=True)
+- System prompt: "You are a professional corporate training script writer. Write a clear, engaging 2-minute training video script tailored for the {role} team with: an intro, 3 key learning points, and a summary. Use second-person tone."
+- Stream via Server-Sent Events (text/event-stream)
+- Frontend: fetch + ReadableStream + TextDecoder, words appear live
+- Show blinking cursor while streaming
+
+=== FEATURE 2: INSTANT QUIZ GENERATOR ===
+- Input: textarea (paste transcript)
+- Button: "Generate Quiz"
+- Flask route: POST /api/generate-quiz
+- Claude prompt: "Generate exactly 5 multiple choice questions from this transcript. Return ONLY valid JSON, no markdown, no explanation. Format: { questions: [ { question: '...', options: ['A) ...','B) ...','C) ...','D) ...'], answer: 'A' } ] }"
+- Parse JSON response
+- Frontend: render 5 radio-button questions
+- "Submit Quiz" button highlights correct (green) and wrong (red) answers
+- After submit, show a score like "4/5 Correct"
+- Below the score, call POST /api/next-topic with the quiz topic and score
+  - Claude returns: "Based on your score, we recommend studying: [Next Topic]"
+  - Show this as a styled "Next Learning Step" card
+
+=== FEATURE 3: LIVE NLP RESPONSE GRADER ===
+- Input: scenario question (editable text) + textarea for learner answer
+- Default scenario: "Your colleague is violating data privacy rules. What do you do?"
+- Button: "Grade My Answer"
+- Flask route: POST /api/grade-response
+- Claude prompt: "You are a strict but fair corporate training assessor. Evaluate the learner's answer to this scenario: '{scenario}'. Learner answered: '{answer}'. Return ONLY valid JSON: { score: 7, grade: 'Good', feedback: '...', missing: '...', suggestion: '...' }"
+- Frontend: animated score bar (0–10), color-coded grade badge, feedback text, missing points, suggestion
+
+=== FEATURE 4: EMOTION-AWARE AVATAR TRAINER (Streaming + Animated) ===
+- Input: topic text box + tone dropdown (Professional / Empathetic / Energetic)
+- Button: "Avatar Speak"
+- Flask route: POST /api/avatar-speak
+- System prompt: "You are a {tone} corporate trainer avatar speaking directly to a new employee. Keep response under 120 words. Be warm, clear, and human. Start with 'Welcome!'"
+- Stream words via Server-Sent Events
+- Frontend:
+  - Large circular avatar on the left with animated CSS face
+  - Face has eyes (divs) and a mouth (div)
+  - As words stream in, run sentiment detection on each word using this simple rule:
+    - Words like "welcome", "great", "excellent", "congratulations" → happy face (mouth curves up, eyes squint slightly)
+    - Words like "important", "critical", "must", "required", "serious" → serious face (straight mouth, eyes normal)
+    - Words like "careful", "danger", "warning", "risk" → concerned face (mouth curves down slightly, eyebrows raised)
+    - Default: neutral face
+  - Animate face transitions with CSS transitions (0.4s ease)
+  - Words appear inside a speech bubble with typewriter blinking cursor
+  - Avatar circle background color changes subtly per emotion:
+    - Happy: soft green (#e8f5e9)
+    - Serious: soft blue (#e3f2fd)
+    - Concerned: soft orange (#fff3e0)
+    - Neutral: white
+
+=== FEATURE 5: POLICY UPDATE REWRITER ===
+- Two textareas: "Old Policy Text" and "New Policy Text"
+- Button: "Rewrite Training Script"
+- Flask route: POST /api/rewrite-policy
+- Claude prompt: "You are a corporate training content specialist. Compare these two policy versions and write a short updated training script (under 150 words) that explains what changed and why it matters to employees. Old policy: '{old}'. New policy: '{new}'. Be clear and professional."
+- Normal (non-streaming) response
+- Frontend: show result in a styled card labeled "Updated Training Script"
+
+=== FLASK RULES ===
+- All streaming routes: Response(stream(), mimetype='text/event-stream', headers={'Cache-Control':'no-cache','Access-Control-Allow-Origin':'*'})
+- All JSON routes: return jsonify(result)
+- Every route: try/except — on error return jsonify({'error': str(e)}), 500
+- Never hardcode API key
+
+=== FRONTEND RULES ===
+- One single index.html file with embedded CSS and JS
+- Modern UI: white cards, rounded corners (border-radius: 12px), box shadows, clean font (Inter or system-ui)
+- Color scheme: deep navy header (#0f1c3f), white cards, blue accent (#1e40af)
+- Each feature in its own card with a numbered heading (01, 02, 03, 04, 05)
+- Streaming: fetch() + response.body.getReader() + TextDecoder
+- JSON: normal fetch() + res.json()
+- Mobile responsive (CSS grid, max-width containers)
+- Loading spinners on all buttons while waiting
+- Smooth fade-in animations when results appear (CSS keyframes)
+- At the top of the page, show a hero banner:
+  Title: "TrainIQ — AI-Powered Corporate Training"
+  Subtitle: "Built for the Colossyan Case Study | Powered by Claude AI"
+  Small note: "Improving on: Static Scripts → AI Generated | Fixed Avatar → Emotion-Aware | No Quiz → Auto Quiz | No Grading → NLP Grader"
+
+Write app.py completely first, then index.html completely. Do not stop.
