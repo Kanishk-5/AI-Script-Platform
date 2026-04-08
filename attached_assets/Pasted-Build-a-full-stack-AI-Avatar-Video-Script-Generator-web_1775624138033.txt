@@ -1,0 +1,129 @@
+Build a full-stack AI Avatar Video Script Generator web application inspired by Colossyan. 
+
+Tech Stack:
+- Frontend: HTML, CSS, JavaScript (single page app)
+- Backend: Python + Flask
+- AI: Anthropic Claude API (claude-sonnet-4-20250514) via REST
+
+---
+
+PROJECT STRUCTURE:
+/project
+  app.py              ← Flask backend
+  /templates
+    index.html        ← Main UI
+  /static
+    style.css         ← Styling
+    script.js         ← Frontend logic
+  requirements.txt
+
+---
+
+FEATURES TO BUILD:
+
+1. SCRIPT GENERATOR (LLM-powered)
+   - Input fields: Topic, Target Audience, Tone (dropdown: Professional / Friendly / Persuasive / Educational), Duration (30s / 60s / 90s / 2min), Language (English / Tamil / Hindi / Spanish / French)
+   - On submit → POST /api/generate-script → Flask calls Claude API → Returns polished avatar-ready script
+   - Show generated script in a styled output box with copy button
+
+2. EMOTION TAGGER (LLM-powered)
+   - After script is generated, button: "Analyze Emotions"
+   - POST /api/analyze-emotions → Claude reads script → Returns JSON with emotion tags per sentence: { sentence: "...", emotion: "confident", pause: true, emphasis: ["word1"] }
+   - Display as color-coded script view (green=confident, blue=calm, orange=excited, red=urgent)
+
+3. SMART LOCALIZATION
+   - Input: paste any script + select target language/region
+   - POST /api/localize → Claude culturally adapts (not just translates) the script
+   - Show original vs localized side by side
+
+4. AI FEEDBACK REVIEWER
+   - Paste or use generated script
+   - POST /api/review → Claude returns: Clarity Score (0-100), Engagement Score (0-100), Readability Score, and 3 specific improvement suggestions
+   - Show as a score card with progress bars
+
+5. AVATAR PREVIEW PANEL (Static UI)
+   - Show a grid of 6 avatar cards (static images using placeholder avatars from https://i.pravatar.cc/150?img=1 through img=6)
+   - Each card: avatar image, name, language badge, "Select" button
+   - Selected avatar highlights with a glowing border
+
+---
+
+FLASK BACKEND (app.py):
+
+- Use python-dotenv to load ANTHROPIC_API_KEY from .env
+- Use requests library to call https://api.anthropic.com/v1/messages
+- Routes:
+  POST /api/generate-script  → body: {topic, audience, tone, duration, language}
+  POST /api/analyze-emotions → body: {script}
+  POST /api/localize         → body: {script, target_language, region}
+  POST /api/review           → body: {script}
+- All routes return JSON
+- Add CORS headers
+- Error handling with proper HTTP status codes
+
+Claude API call format:
+POST https://api.anthropic.com/v1/messages
+Headers: { "x-api-key": API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" }
+Body: { "model": "claude-sonnet-4-20250514", "max_tokens": 1000, "messages": [{"role": "user", "content": "..."}] }
+
+---
+
+UI/UX DESIGN REQUIREMENTS:
+
+Color Palette:
+- Background: #0A0A0F (near black)
+- Card background: #13131A
+- Primary accent: #7C5CFC (purple)
+- Secondary accent: #00D4AA (teal/green)
+- Text primary: #FFFFFF
+- Text secondary: #8B8BA7
+- Border: rgba(124, 92, 252, 0.2)
+
+Typography:
+- Import Google Font: 'Syne' for headings, 'DM Sans' for body
+- Heading sizes: large, bold, with letter-spacing
+
+Layout:
+- Left sidebar navigation (fixed, dark) with icons + labels: Home, Script Generator, Emotion Tagger, Localize, Reviewer, Avatars
+- Main content area with animated fade-in on section switch
+- Top bar: "ScriptAI by Colossyan" logo left, "Free Plan · 5 min left" badge right with purple gradient Upgrade button
+
+Component Styles:
+- Cards with subtle purple border glow on hover
+- All buttons: rounded-full, purple gradient background (#7C5CFC → #5B3FD4), white text, hover scale effect
+- Input fields: dark background, purple focus border glow
+- Loader: animated spinning circle in purple when API is loading
+- Scores shown as animated progress bars (teal color)
+- Toast notification on copy success
+
+Navigation:
+- Clicking sidebar items shows/hides sections (JS show/hide, no page reload)
+- Active sidebar item highlighted with purple left border + background tint
+
+Mobile responsive:
+- Sidebar collapses to bottom tab bar on mobile
+- Cards stack vertically
+
+---
+
+requirements.txt:
+flask
+flask-cors
+requests
+python-dotenv
+
+---
+
+.env file (user must add their key):
+ANTHROPIC_API_KEY=your_key_here
+
+---
+
+IMPORTANT NOTES:
+- In app.py, load the API key via: os.environ.get("ANTHROPIC_API_KEY")
+- For emotion analysis, prompt Claude to return ONLY valid JSON array, parse it safely
+- For review scores, prompt Claude to return JSON with keys: clarity_score, engagement_score, readability_score, suggestions (array of 3 strings)
+- Add a realistic loading state (disable button + show spinner) during all API calls
+- Show friendly error messages if API fails
+
+Make the UI feel premium, modern, and startup-quality — similar to Colossyan's dark professional aesthetic.
