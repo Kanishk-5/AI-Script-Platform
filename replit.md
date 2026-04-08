@@ -15,6 +15,24 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
+- **AI**: Anthropic Claude (via Replit AI Integrations)
+
+## Artifacts
+
+### TrainIQ (react-vite, at `/`)
+Real-time AI-powered corporate training platform for the Colossyan case study.
+
+**4 Features:**
+1. **Live Script Generator** — Streams a 2-minute corporate training script via SSE using Claude
+2. **Instant Quiz Generator** — Generates 5 MCQ questions from any pasted transcript
+3. **Live NLP Response Grader** — Grades free-text answers with score, feedback, missing points, suggestion
+4. **Streaming Avatar Script** — AI trainer avatar speaks in Professional/Empathetic/Energetic tones via SSE
+
+**API Routes (all under `/api/trainiq/`):**
+- `POST /generate-script` — SSE stream
+- `POST /generate-quiz` — JSON response
+- `POST /grade-response` — JSON response
+- `POST /avatar-speak` — SSE stream
 
 ## Key Commands
 

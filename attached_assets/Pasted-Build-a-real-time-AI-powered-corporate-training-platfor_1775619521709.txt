@@ -1,0 +1,72 @@
+Build a real-time AI-powered corporate training platform called TrainIQ using Python + Flask backend and HTML/CSS/JavaScript frontend. This is a college mini project for Colossyan (AI corporate training) case study.
+
+SETUP:
+- Read the Anthropic API key from environment variable: os.environ.get("ANTHROPIC_API_KEY")
+- Install: flask, flask-cors, anthropic
+- Single page app: one index.html with all 4 features visible
+- Run on host='0.0.0.0', port=5000
+
+BUILD THESE 4 REAL-TIME AI FEATURES:
+
+---
+
+FEATURE 1: LIVE SCRIPT GENERATOR (Streaming)
+- Input: text box where user types a training topic (e.g. "Fire Safety", "Data Privacy")
+- Button: "Generate Script"
+- Flask route: POST /api/generate-script
+- Use Claude streaming (stream=True) with anthropic SDK
+- System prompt to Claude: "You are a professional corporate training script writer. Write a clear, engaging 2-minute training video script with: an intro, 3 key learning points, and a summary. Use second-person tone."
+- Stream words back using text/event-stream (Server-Sent Events)
+- Frontend: ReadableStream reads chunks, words appear live in a styled output box
+- Show a blinking cursor while streaming
+
+---
+
+FEATURE 2: INSTANT QUIZ GENERATOR
+- Input: textarea where user pastes a video transcript
+- Button: "Generate Quiz"
+- Flask route: POST /api/generate-quiz
+- Claude prompt: "Generate exactly 5 multiple choice questions from this transcript. Return ONLY a valid JSON object, no extra text, no markdown, no explanation. Format: { questions: [ { question: '...', options: ['A) ...','B) ...','C) ...','D) ...'], answer: 'A' } ] }"
+- Parse Claude's JSON response
+- Frontend: render all 5 questions as interactive radio-button quiz
+- Show "Submit Quiz" button that highlights correct/wrong answers
+
+---
+
+FEATURE 3: LIVE NLP RESPONSE GRADER
+- Input: a scenario question shown on screen + a textarea for learner's free-text answer
+- Default scenario question: "Your colleague is violating data privacy rules. What do you do?"
+- Button: "Grade My Answer"
+- Flask route: POST /api/grade-response
+- Claude prompt: "You are a strict but fair corporate training assessor. Evaluate the learner's answer. Return ONLY valid JSON, no extra text: { score: 7, grade: 'Good', feedback: '...', missing: '...', suggestion: '...' }"
+- Frontend: show animated score bar (0-10), grade badge, feedback text, missing points, suggestion
+
+---
+
+FEATURE 4: STREAMING AVATAR SCRIPT
+- Input: topic text box + tone selector dropdown (Professional / Empathetic / Energetic)
+- Button: "Avatar Speak"
+- Flask route: POST /api/avatar-speak
+- System prompt to Claude: "You are a {tone} corporate trainer avatar speaking directly to a new employee. Keep response under 120 words. Be warm, clear, and human. Start with 'Welcome!' "
+- Stream words back using Server-Sent Events
+- Frontend: show words appearing inside a styled speech bubble with typewriter blinking cursor effect
+- Avatar circle with initials "AI" shown next to the bubble
+
+---
+
+FLASK APP RULES:
+- Use flask-cors: CORS(app)
+- Streaming routes return: Response(stream(), mimetype='text/event-stream', headers={'Cache-Control':'no-cache','Access-Control-Allow-Origin':'*'})
+- JSON routes return: jsonify(result)
+- Every route must have try/except — on error return jsonify({'error': str(e)}), 500
+- Never hardcode the API key — always use os.environ.get("ANTHROPIC_API_KEY")
+
+FRONTEND RULES:
+- One single index.html file
+- Clean modern UI — white cards, rounded corners, subtle borders
+- Each feature in its own card section with a clear heading
+- Streaming features use fetch() + response.body.getReader() + TextDecoder
+- JSON features use normal fetch() + res.json()
+- Mobile responsive layout
+
+START: Write app.py completely first, then index.html completely. Do not stop in between.

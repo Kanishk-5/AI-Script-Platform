@@ -3,13 +3,15 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: TrainIQ API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: trainiq
+    description: TrainIQ AI training features
 paths:
   /healthz:
     get:
@@ -24,6 +26,111 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /trainiq/generate-script:
+    post:
+      operationId: generateScript
+      tags: [trainiq]
+      summary: Generate training script (streaming)
+      description: Generates a corporate training script for the given topic using SSE streaming
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateScriptRequest"
+      responses:
+        "200":
+          description: SSE stream of script content
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /trainiq/generate-quiz:
+    post:
+      operationId: generateQuiz
+      tags: [trainiq]
+      summary: Generate quiz from transcript
+      description: Generates 5 multiple choice questions from the provided transcript
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateQuizRequest"
+      responses:
+        "200":
+          description: Quiz questions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /trainiq/grade-response:
+    post:
+      operationId: gradeResponse
+      tags: [trainiq]
+      summary: Grade learner response
+      description: Evaluates a learner's free-text answer and returns a score with feedback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GradeResponseRequest"
+      responses:
+        "200":
+          description: Grading result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GradeResponseResult"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /trainiq/avatar-speak:
+    post:
+      operationId: avatarSpeak
+      tags: [trainiq]
+      summary: Generate avatar speech (streaming)
+      description: Generates avatar speech for the given topic and tone using SSE streaming
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AvatarSpeakRequest"
+      responses:
+        "200":
+          description: SSE stream of avatar speech
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +141,103 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    GenerateScriptRequest:
+      type: object
+      properties:
+        topic:
+          type: string
+          description: Training topic (e.g. "Fire Safety", "Data Privacy")
+      required:
+        - topic
+
+    GenerateQuizRequest:
+      type: object
+      properties:
+        transcript:
+          type: string
+          description: Video transcript text to generate quiz from
+      required:
+        - transcript
+
+    QuizQuestion:
+      type: object
+      properties:
+        question:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        answer:
+          type: string
+      required:
+        - question
+        - options
+        - answer
+
+    QuizResponse:
+      type: object
+      properties:
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizQuestion"
+      required:
+        - questions
+
+    GradeResponseRequest:
+      type: object
+      properties:
+        scenario:
+          type: string
+          description: The scenario question
+        answer:
+          type: string
+          description: The learner's free-text answer
+      required:
+        - scenario
+        - answer
+
+    GradeResponseResult:
+      type: object
+      properties:
+        score:
+          type: number
+          minimum: 0
+          maximum: 10
+        grade:
+          type: string
+        feedback:
+          type: string
+        missing:
+          type: string
+        suggestion:
+          type: string
+      required:
+        - score
+        - grade
+        - feedback
+        - missing
+        - suggestion
+
+    AvatarSpeakRequest:
+      type: object
+      properties:
+        topic:
+          type: string
+          description: Topic to speak about
+        tone:
+          type: string
+          enum: [Professional, Empathetic, Energetic]
+          description: Speaking tone/style
+      required:
+        - topic
+        - tone
